@@ -182,7 +182,7 @@ export const INITIAL_PROFILES: Record<BusinessMode, ProfileData> = {
         id: 'PED-901', clientId: 'c1', clientName: 'Grupo Taquería El Güero', deliveryZoneId: 'dz-norte',
         time: '01:18 AM', source: 'Audio WhatsApp', deliveryWindow: 'Ruta Norte · 05:00 AM',
         rawNote: '“Qué onda primo, 3 cajas de jitomate saladet firme, 20 kg de limón sin semilla y 2 arpillas de cebolla blanca.”',
-        status: 'pending',
+        status: 'inbox',
         items: [
           { productId: 'p2', estQty: 60, actualQty: 58.4, ripeness: 'Firme / Verde', note: '3 cajas · pesado en andén' },
           { productId: 'p3', estQty: 20, actualQty: 20.6, ripeness: 'Al punto hoy', note: '1 caja+ · peso real' },
@@ -193,7 +193,7 @@ export const INITIAL_PROFILES: Record<BusinessMode, ProfileData> = {
         id: 'PED-902', clientId: 'c2', clientName: 'Restaurante La Parrilla Centro', deliveryZoneId: 'dz-centro',
         time: '02:04 AM', source: 'Foto Libreta IA', deliveryWindow: 'Ruta Centro · 07:00 AM',
         rawNote: 'Lectura de foto de libreta: “Aguacate Hass 25kg | Papa Alfa 30kg | Chile Jalapeño 12kg”',
-        status: 'pending',
+        status: 'inbox',
         items: [
           { productId: 'p1', estQty: 25, actualQty: 25, ripeness: 'Al punto hoy', note: '2.5 cajas · Cal. 48' },
           { productId: 'p6', estQty: 30, actualQty: 30.4, ripeness: 'Firme / Verde', note: '1 bulto lavado' },
@@ -204,7 +204,7 @@ export const INITIAL_PROFILES: Record<BusinessMode, ProfileData> = {
         id: 'PED-903', clientId: 'c3', clientName: 'Verdulería Doña Mary', deliveryZoneId: 'dz-anden',
         time: '03:12 AM', source: 'Tienda Verti', deliveryWindow: 'Recoge en Andén · 06:00 AM',
         rawNote: 'Pedido desde Tienda Verti: 6 cajas de fresa en oferta y 2 cajas de plátano maduro.',
-        status: 'pending',
+        status: 'picking',
         items: [
           { productId: 'p5', estQty: 6, actualQty: 6, ripeness: 'Maduro para salsa', note: '6 cajas rescate' },
           { productId: 'p8', estQty: 36, actualQty: 35.1, ripeness: 'Maduro para salsa', note: '2 cajas Tabasco' },
@@ -430,7 +430,7 @@ export const INITIAL_PROFILES: Record<BusinessMode, ProfileData> = {
         id: 'DOM-201', clientId: 'vc3', clientName: 'Sra. Patricia Morales', deliveryZoneId: 'vdz-local',
         time: '09:42 AM', source: 'Audio WhatsApp', deliveryWindow: 'Providencia · Hoy 40 min',
         rawNote: '“Buen día, medio kilo de aguacate maduro para hoy, $20 de limón, 1 kg jitomate, 1 manojo cilantro y 1 charola fruta picada.”',
-        status: 'pending', deliveryFee: 20,
+        status: 'inbox', deliveryFee: 20,
         items: [
           { productId: 'vp1', estQty: 0.5, actualQty: 0.52, ripeness: 'Al punto hoy', note: '500g maduro para hoy' },
           { productId: 'vp3', estQty: 0.48, actualQty: 0.48, ripeness: 'Al punto hoy', note: '$20 exactos (~480g)' },
@@ -443,7 +443,7 @@ export const INITIAL_PROFILES: Record<BusinessMode, ProfileData> = {
         id: 'DOM-202', clientId: 'vc1', clientName: 'Fonda Doña Lupita', deliveryZoneId: 'vdz-fondas',
         time: '08:15 AM', source: 'Tienda Verti', deliveryWindow: 'Ruta Fondas · Recoge 15 min',
         rawNote: 'Pedido desde Tienda Verti: 4 kg jitomate, 2 kg cebolla blanca, $30 de chile y 2 paquetes de caldo.',
-        status: 'pending', deliveryFee: 0,
+        status: 'picking', deliveryFee: 0,
         items: [
           { productId: 'vp2', estQty: 4, actualQty: 4.15, ripeness: 'Maduro para salsa', note: '4 kg para guiso' },
           { productId: 'vp4', estQty: 2, actualQty: 1.95, ripeness: 'Firme / Verde', note: '2 kg blanca' },

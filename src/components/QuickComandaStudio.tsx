@@ -845,18 +845,24 @@ export const ComandaTicketModal: React.FC<{
 
 // =============================================================================
 // GLOBAL SLIDE-OVER MODAL FOR "+ COMANDA WA" FROM ANY SCREEN!
+// Shows waiting WhatsApp messages FIRST (1-tap -> Comanda) OR Paste/Dictate!
 // =============================================================================
 export const QuickComandaModal: React.FC<{
   open: boolean;
   mode: BusinessMode;
   profile: ProfileData;
   onClose: () => void;
+  onAcceptInboxToComanda: (orderId: string) => void;
   onCreateComanda: QuickComandaStudioProps['onCreateComanda'];
   onOpenTicket: (order: IncomingOrder) => void;
   onNotify: (msg: string) => void;
-}> = ({ open, mode, profile, onClose, onCreateComanda, onOpenTicket, onNotify }) => {
+}> = ({ open, mode, profile, onClose, onAcceptInboxToComanda, onCreateComanda, onOpenTicket, onNotify }) => {
+  const inboxOrders = profile.orders.filter((o) => o.status === 'inbox');
+  const [drawerTab, setDrawerTab] = useState<'inbox' | 'new'>(inboxOrders.length > 0 ? 'inbox' : 'new');
+
   useEffect(() => {
     if (!open) return;
+    setDrawerTab(profile.orders.some((o) => o.status === 'inbox') ? 'inbox' : 'new');
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -872,40 +878,140 @@ export const QuickComandaModal: React.FC<{
       className="fixed inset-0 z-50 bg-[#181614]/45 backdrop-blur-[2px] flex justify-end"
     >
       <div className="bg-white w-full max-w-[560px] h-full flex flex-col shadow-2xl border-l border-[#E5E0D8]">
-        <div className="px-6 py-4 border-b border-[#E5E0D8] flex items-start justify-between gap-3 bg-[#F7F5F0]">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#1C5E3A] flex items-center gap-1">
-              <Send className="w-3 h-3" /> Captura ultrarrápida
+        <div className="px-5 py-4 border-b border-[#E5E0D8] space-y-3 bg-[#F7F5F0]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#1C5E3A] flex items-center gap-1">
+                <Send className="w-3 h-3" /> De WhatsApp a Comanda
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-[#181614] leading-tight mt-0.5">
+                Mensajes y Comandas Rápidas
+              </h2>
+              <p className="text-xs text-[#5C5750] mt-0.5">
+                Acepta un mensaje que ya llegó en 1 toque o pega uno nuevo.
+              </p>
             </div>
-            <h2 className="font-display text-xl font-extrabold text-[#181614] leading-tight mt-0.5">
-              Nueva Comanda desde Mensaje
-            </h2>
-            <p className="text-xs text-[#5C5750] mt-0.5">
-              Pega el WhatsApp, dicta por voz o sube foto de libreta y arma la comanda al instante.
-            </p>
+            <button
+              onClick={onClose}
+              aria-label="Cerrar panel de comanda"
+              className="w-9 h-9 rounded-xl keycap flex items-center justify-center text-[#181614] cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Cerrar panel de comanda"
-            className="w-9 h-9 rounded-xl keycap flex items-center justify-center text-[#181614] cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EFECE5] border border-[#E5E0D8] text-xs">
+            <button
+              type="button"
+              onClick={() => setDrawerTab('inbox')}
+              className={`py-2 px-2 rounded-lg font-bold cursor-pointer flex items-center justify-center gap-1.5 ${
+                drawerTab === 'inbox' ? 'bg-white text-[#1C5E3A] shadow-xs' : 'text-[#5C5750]'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              Mensajes llegados ({inboxOrders.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawerTab('new')}
+              className={`py-2 px-2 rounded-lg font-bold cursor-pointer flex items-center justify-center gap-1.5 ${
+                drawerTab === 'new' ? 'bg-white text-[#1C5E3A] shadow-xs' : 'text-[#5C5750]'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Pegar o Dictar
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-10">
-          <QuickComandaStudio
-            mode={mode}
-            profile={profile}
-            compact
-            onCreateComanda={(payload) => {
-              const res = onCreateComanda(payload);
-              onClose();
-              return res;
-            }}
-            onOpenTicket={onOpenTicket}
-            onNotify={onNotify}
-          />
+          {drawerTab === 'inbox' ? (
+            <div className="space-y-3.5">
+              {inboxOrders.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#D5CFC4] bg-[#FAF8F4] p-6 text-center space-y-3">
+                  <CheckCircle2 className="w-8 h-8 text-[#1C5E3A] mx-auto" />
+                  <div className="font-display text-base font-bold text-[#181614]">
+                    ¡Todos los mensajes ya son Comandas!
+                  </div>
+                  <p className="text-xs text-[#5C5750]">
+                    No tienes WhatsApps pendientes por revisar. Puedes pegar o dictar uno nuevo aquí mismo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('new')}
+                    className="px-4 py-2.5 rounded-xl keycap-primary text-xs font-bold cursor-pointer"
+                  >
+                    + Pegar o Dictar mensaje
+                  </button>
+                </div>
+              ) : (
+                inboxOrders.map((ord) => (
+                  <div key={ord.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F4] p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#1C5E3A] shrink-0" />
+                          <span className="font-display text-sm font-extrabold text-[#181614]">{ord.clientName}</span>
+                        </div>
+                        <div className="text-[11px] text-[#5C5750] mt-0.5">
+                          {ord.source} · {ord.time} · {ord.deliveryWindow}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#E7F3EC] text-[#1C5E3A] text-[10px] font-bold">
+                        Nuevo
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-[#EDF8F1] border border-[#C4DFCE] px-3 py-2 text-xs text-[#181614] italic">
+                      {ord.rawNote}
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-bold text-[#1C5E3A]">Verti ya detectó {ord.items.length} productos:</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ord.items.map((it, i) => {
+                          const p = profile.products.find((pr) => pr.id === it.productId);
+                          if (!p) return null;
+                          return (
+                            <span
+                              key={i}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-[#E5E0D8] text-[11px] font-semibold text-[#181614]"
+                            >
+                              <strong className="font-precision text-[#1C5E3A]">{it.estQty}{p.unit}</strong> {p.name}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAcceptInboxToComanda(ord.id);
+                        onClose();
+                      }}
+                      className="w-full py-2.5 px-4 rounded-xl keycap-primary text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Check className="w-4 h-4" /> Aceptar y pasar a Comanda del Diablero
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <QuickComandaStudio
+              mode={mode}
+              profile={profile}
+              compact
+              onCreateComanda={(payload) => {
+                const res = onCreateComanda(payload);
+                onClose();
+                return res;
+              }}
+              onOpenTicket={onOpenTicket}
+              onNotify={onNotify}
+            />
+          )}
         </div>
       </div>
     </div>

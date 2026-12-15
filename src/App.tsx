@@ -109,7 +109,7 @@ export function App() {
     [profile.products]
   );
   const pendingOrdersCount = useMemo(
-    () => profile.orders.filter((o) => o.status === 'pending').length,
+    () => profile.orders.filter((o) => o.status === 'inbox' || o.status === 'picking').length,
     [profile.orders]
   );
   const netProfitToday = profile.grossSalesToday - profile.cogsToday - profile.shrinkToday;
@@ -651,6 +651,16 @@ export function App() {
   // =========================================================================
   // ORDERS, QUICK COMANDA & STOREFRONT HANDLERS
   // =========================================================================
+  const handleAcceptToComanda = (orderId: string) => {
+    const target = profile.orders.find((o) => o.id === orderId);
+    if (!target) return;
+    updateProfile((p) => ({
+      ...p,
+      orders: p.orders.map((o) => (o.id === orderId ? { ...o, status: 'picking' } : o)),
+    }));
+    notify(`¡Listo! ${target.clientName} pasó a Comanda (${orderId}) para que el diablero la surta.`);
+  };
+
   const handleCreateComanda = (payload: {
     clientId: string;
     source: IncomingOrder['source'];
@@ -670,7 +680,7 @@ export function App() {
       source: payload.source,
       deliveryWindow: zone ? zone.name : mode === 'verduleria' ? 'Hoy · Próximo reparto' : 'Mañana 06:00 AM',
       rawNote: payload.rawNote,
-      status: payload.sendToPos ? 'in_pos' : 'pending',
+      status: payload.sendToPos ? 'in_pos' : 'picking',
       items: payload.items,
     };
 
@@ -795,7 +805,7 @@ export function App() {
       source: 'Tienda Verti',
       deliveryWindow: payload.deliveryWindow,
       rawNote: payload.notes || 'Pedido enviado desde la Tienda Online con madurez seleccionada.',
-      status: 'pending',
+      status: 'inbox',
       deliveryFee: payload.deliveryFee,
       items: payload.items,
     };
@@ -1025,8 +1035,8 @@ export function App() {
     },
     {
       id: 'orders',
-      label: 'Pedidos y Tienda',
-      sub: 'WhatsApp IA y tienda online',
+      label: 'Comandas y Mensajes',
+      sub: 'WhatsApp, surtido y tienda',
       icon: <MessageSquare className="w-4 h-4" />,
       badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
     },
@@ -1052,8 +1062,8 @@ export function App() {
       hint: 'Registra clientes, cobra abonos, recupera taras y organiza cámaras frías.',
     },
     orders: {
-      title: 'Pedidos WhatsApp IA y Tienda Online',
-      hint: 'Pesa pedidos con peso real antes de cobrar y revisa cómo te compran en línea.',
+      title: 'Comandas y Mensajes WhatsApp',
+      hint: 'Paso 1: Llega el mensaje → Paso 2: Diablero surte y pesa → Paso 3: Cobrar en Caja.',
     },
     cargo: {
       title: 'Cargamentos, Consignaciones y Corte de Caja',
@@ -1412,11 +1422,13 @@ export function App() {
             <OrdersAndStoreView
               mode={mode}
               profile={profile}
+              onAcceptToComanda={handleAcceptToComanda}
               onCreateComanda={handleCreateComanda}
               onOpenComandaTicket={(ord) => setActiveComandaTicketId(ord.id)}
               onNudgeActualWeight={handleNudgeActualWeight}
               onApproveOrder={handleApproveOrder}
               onPlaceCustomerOrder={handlePlaceCustomerOrder}
+              onGoToPos={() => setSection('pos')}
               onNotify={notify}
             />
           )}
@@ -1498,6 +1510,11 @@ export function App() {
         mode={mode}
         profile={profile}
         onClose={() => setComandaDrawerOpen(false)}
+        onAcceptInboxToComanda={(id) => {
+          handleAcceptToComanda(id);
+          setSection('orders');
+          setActiveComandaTicketId(id);
+        }}
         onCreateComanda={handleCreateComanda}
         onOpenTicket={(ord) => setActiveComandaTicketId(ord.id)}
         onNotify={notify}

@@ -98,7 +98,7 @@ export interface IncomingOrder {
   source: 'Tienda Verti' | 'Audio WhatsApp' | 'Foto Libreta IA' | 'WhatsApp';
   deliveryWindow: string;
   rawNote: string;
-  status: 'pending' | 'in_pos' | 'approved';
+  status: 'inbox' | 'picking' | 'in_pos' | 'approved';
   deliveryFee?: number;
   items: OrderLine[];
 }
