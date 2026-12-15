@@ -33,12 +33,13 @@ import {
   StorageZone,
 } from './types';
 import { FRESH_META, INITIAL_PROFILES, TARA_DEPOSIT_MXN } from './data/initialData';
-import { fmtMoney, fmtShort, getEffectivePrice, getLotRemaining, parseNaturalOrder } from './utils/format';
+import { fmtMoney, fmtShort, getEffectivePrice, getLotRemaining } from './utils/format';
 import { PosWorkspace } from './components/PosWorkspace';
 import { CatalogPricesView } from './components/CatalogPricesView';
 import { ClientsZonesView } from './components/ClientsZonesView';
 import { OrdersAndStoreView } from './components/OrdersAndStoreView';
 import { CargoFinanceView } from './components/CargoFinanceView';
+import { ComandaTicketModal, QuickComandaModal } from './components/QuickComandaStudio';
 import {
   ClientFormDrawer,
   FreshnessDrawer,
@@ -74,6 +75,8 @@ export function App() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [cargoDrawerOpen, setCargoDrawerOpen] = useState(false);
   const [zonesDrawerOpen, setZonesDrawerOpen] = useState(false);
+  const [comandaDrawerOpen, setComandaDrawerOpen] = useState(false);
+  const [activeComandaTicketId, setActiveComandaTicketId] = useState<string | null>(null);
 
   const [pinModal, setPinModal] = useState<{ open: boolean; reason: string; callback: (() => void) | null }>({
     open: false,
@@ -646,29 +649,71 @@ export function App() {
   };
 
   // =========================================================================
-  // ORDERS & STOREFRONT HANDLERS
+  // ORDERS, QUICK COMANDA & STOREFRONT HANDLERS
   // =========================================================================
-  const handleSimulateWhatsapp = (clientId: string, rawText: string) => {
-    const client = profile.clients.find((c) => c.id === clientId) || profile.clients[0];
-    const parsed = parseNaturalOrder(rawText, profile.products, client);
-    if (parsed.length === 0) {
-      notify('No detecté productos conocidos en ese mensaje. Intenta mencionar aguacate, jitomate, limón o papa.');
-      return;
-    }
+  const handleCreateComanda = (payload: {
+    clientId: string;
+    source: IncomingOrder['source'];
+    rawNote: string;
+    items: OrderLine[];
+    sendToPos: boolean;
+  }): IncomingOrder | null => {
+    if (payload.items.length === 0) return null;
+    const client = profile.clients.find((c) => c.id === payload.clientId) || profile.clients[0];
+    const zone = profile.deliveryZones.find((z) => z.id === client.deliveryZoneId);
     const newOrder: IncomingOrder = {
-      id: `WA-${String(profile.orders.length + 101)}`,
+      id: `COM-${String(profile.orders.length + 101)}`,
       clientId: client.id,
       clientName: client.name,
       deliveryZoneId: client.deliveryZoneId,
       time: nowHHMM(),
-      source: 'Audio WhatsApp',
-      deliveryWindow: mode === 'verduleria' ? 'Hoy · Próximo reparto' : 'Mañana 06:00 AM',
-      rawNote: rawText,
-      status: 'pending',
-      items: parsed,
+      source: payload.source,
+      deliveryWindow: zone ? zone.name : mode === 'verduleria' ? 'Hoy · Próximo reparto' : 'Mañana 06:00 AM',
+      rawNote: payload.rawNote,
+      status: payload.sendToPos ? 'in_pos' : 'pending',
+      items: payload.items,
     };
-    updateProfile((p) => ({ ...p, orders: [newOrder, ...p.orders] }));
-    notify(`Pedido ${newOrder.id} interpretado por IA: ${parsed.length} producto(s) listos para pesar.`);
+
+    if (payload.sendToPos) {
+      const cartLines = payload.items
+        .map((it, idx) => {
+          const prod = profile.products.find((pr) => pr.id === it.productId);
+          if (!prod) return null;
+          const boxes = mode === 'bodega' && prod.unit === 'kg' ? Math.max(1, Math.round(it.actualQty / prod.boxKg)) : 0;
+          return {
+            uid: `com-${newOrder.id}-${idx}-${Date.now()}`,
+            productId: prod.id,
+            name: prod.name,
+            image: prod.image,
+            unit: prod.unit,
+            qty: it.actualQty,
+            unitPrice: it.lockedPrice || getEffectivePrice(prod, client),
+            iva: prod.iva,
+            tarasAdded: boxes,
+            storageZoneId: prod.storageZoneId,
+            note: `${newOrder.id} · ${it.ripeness || it.note}`,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const totalTaras = cartLines.reduce((s, l) => s + l.tarasAdded, 0);
+
+      updateProfile((p) => ({
+        ...p,
+        orders: [newOrder, ...p.orders],
+        selectedClientId: client.id,
+        cart: cartLines,
+        cartTaras: totalTaras,
+        activeOrderId: newOrder.id,
+      }));
+      setSection('pos');
+      notify(`Comanda ${newOrder.id} subida directo al Diablito para ${client.name}.`);
+    } else {
+      updateProfile((p) => ({ ...p, orders: [newOrder, ...p.orders] }));
+      notify(`Comanda ${newOrder.id} creada para ${client.name} (${payload.items.length} productos).`);
+    }
+
+    return newOrder;
   };
 
   const handleNudgeActualWeight = (orderId: string, itemIdx: number, delta: number) => {
@@ -1174,11 +1219,20 @@ export function App() {
             {/* 1-CLICK QUICK ACTION COMMAND PILLS */}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
-                onClick={() => setCargoDrawerOpen(true)}
+                onClick={() => setComandaDrawerOpen(true)}
                 className="px-2.5 py-1.5 rounded-xl keycap-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                title="Pegar WhatsApp o dictar para armar una comanda al instante"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>+ Comanda WA</span>
+              </button>
+
+              <button
+                onClick={() => setCargoDrawerOpen(true)}
+                className="px-2.5 py-1.5 rounded-xl keycap text-xs font-bold flex items-center gap-1.5 cursor-pointer text-[#181614] whitespace-nowrap"
                 title="Recibir nuevo camión o compra de la Central"
               >
-                <PackagePlus className="w-3.5 h-3.5" />
+                <PackagePlus className="w-3.5 h-3.5 text-[#1C5E3A]" />
                 <span>+ Cargamento</span>
               </button>
 
@@ -1359,7 +1413,8 @@ export function App() {
             <OrdersAndStoreView
               mode={mode}
               profile={profile}
-              onSimulateWhatsapp={handleSimulateWhatsapp}
+              onCreateComanda={handleCreateComanda}
+              onOpenComandaTicket={(ord) => setActiveComandaTicketId(ord.id)}
               onNudgeActualWeight={handleNudgeActualWeight}
               onApproveOrder={handleApproveOrder}
               onPlaceCustomerOrder={handlePlaceCustomerOrder}
@@ -1437,6 +1492,24 @@ export function App() {
         onClose={() => setZonesDrawerOpen(false)}
         onAddStorageZone={handleAddStorageZone}
         onAddDeliveryZone={handleAddDeliveryZone}
+      />
+
+      <QuickComandaModal
+        open={comandaDrawerOpen}
+        mode={mode}
+        profile={profile}
+        onClose={() => setComandaDrawerOpen(false)}
+        onCreateComanda={handleCreateComanda}
+        onOpenTicket={(ord) => setActiveComandaTicketId(ord.id)}
+        onNotify={notify}
+      />
+
+      <ComandaTicketModal
+        order={activeComandaTicketId ? profile.orders.find((o) => o.id === activeComandaTicketId) || null : null}
+        profile={profile}
+        onClose={() => setActiveComandaTicketId(null)}
+        onSendToPos={(orderId) => handleApproveOrder(orderId, true)}
+        onNotify={notify}
       />
 
       <PinAuthModal

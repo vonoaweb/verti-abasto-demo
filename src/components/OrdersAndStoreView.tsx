@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Camera,
+  Check,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -12,6 +13,7 @@ import {
   Mic,
   Minus,
   Plus,
+  Printer,
   RotateCcw,
   Scale,
   Search,
@@ -23,11 +25,19 @@ import {
 import { BusinessMode, IncomingOrder, OrderLine, Product, ProfileData, RipenessPref } from '../types';
 import { FRESH_META } from '../data/initialData';
 import { fmtMoney, fmtShort, getDeliveryFeeForZone, getEffectivePrice } from '../utils/format';
+import { QuickComandaStudio } from './QuickComandaStudio';
 
 interface OrdersAndStoreViewProps {
   mode: BusinessMode;
   profile: ProfileData;
-  onSimulateWhatsapp: (clientId: string, rawText: string) => void;
+  onCreateComanda: (payload: {
+    clientId: string;
+    source: IncomingOrder['source'];
+    rawNote: string;
+    items: OrderLine[];
+    sendToPos: boolean;
+  }) => IncomingOrder | null;
+  onOpenComandaTicket: (order: IncomingOrder) => void;
   onNudgeActualWeight: (orderId: string, itemIdx: number, delta: number) => void;
   onApproveOrder: (orderId: string, sendToPos: boolean) => void;
   onPlaceCustomerOrder: (payload: {
@@ -46,7 +56,8 @@ const RIPENESS_OPTS: RipenessPref[] = ['Firme / Verde', 'Al punto hoy', 'Maduro 
 export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
   mode,
   profile,
-  onSimulateWhatsapp,
+  onCreateComanda,
+  onOpenComandaTicket,
   onNudgeActualWeight,
   onApproveOrder,
   onPlaceCustomerOrder,
@@ -55,10 +66,9 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
   const isRetail = mode === 'verduleria';
   const [view, setView] = useState<'inbox' | 'store'>('inbox');
   const [routeFilter, setRouteFilter] = useState<string>('ALL');
+  const [pickedChecks, setPickedChecks] = useState<Record<string, boolean>>({});
 
   const selectableClients = profile.clients.filter((c) => c.id !== 'c0' && c.id !== 'vc0');
-  const [simClientId, setSimClientId] = useState(selectableClients[0]?.id || profile.clients[0].id);
-  const [simText, setSimText] = useState('');
 
   // Storefront preview state
   const [buyerId, setBuyerId] = useState(selectableClients[0]?.id || profile.clients[0].id);
@@ -69,15 +79,10 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
   // Sync defaults cleanly whenever business mode changes (fixes stale-state bug!)
   useEffect(() => {
     const first = profile.clients.find((c) => c.id !== 'c0' && c.id !== 'vc0') || profile.clients[0];
-    setSimClientId(first.id);
     setBuyerId(first.id);
     setRouteFilter('ALL');
     setBasket({});
-    setSimText(
-      mode === 'verduleria'
-        ? 'Hola, medio kilo de aguacate, $20 de limon, 2 kg jitomate y 1 charola fruta picada'
-        : 'Aguacate Hass 25kg, 2 bultos de papa y 15,5 kg jitomate saladet'
-    );
+    setPickedChecks({});
   }, [mode]);
 
   const pendingOrders = profile.orders.filter((o) => o.status === 'pending');
@@ -223,10 +228,19 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
           ===================================================================== */}
       {view === 'inbox' && (
         <div className="space-y-5">
-          {/* Consolidated Zone Picking Strip + WhatsApp Simulator */}
-          <div className="card-elevated rounded-2xl p-5 space-y-4">
+          {/* HERO: INSTANT MESSAGE-TO-COMANDA STUDIO (3-SECOND WORKFLOW!) */}
+          <QuickComandaStudio
+            mode={mode}
+            profile={profile}
+            onCreateComanda={onCreateComanda}
+            onOpenTicket={onOpenComandaTicket}
+            onNotify={onNotify}
+          />
+
+          {/* Consolidated Zone Picking Strip + Route Filter */}
+          <div className="card-elevated rounded-2xl p-4 space-y-3">
             {zonePickTotals.length > 0 && (
-              <div className="rounded-xl bg-[#E7F3EC] border border-[#C4DFCE] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="rounded-xl bg-[#E7F3EC] border border-[#C4DFCE] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-[#1C5E3A]">Consolidado de surtido pendiente por zona:</span>
                   {zonePickTotals.map((z) => (
@@ -238,41 +252,9 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
               </div>
             )}
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (simText.trim()) onSimulateWhatsapp(simClientId, simText);
-              }}
-              className="rounded-xl bg-[#F7F5F0] border border-[#E5E0D8] p-4 space-y-2.5"
-            >
-              <div className="text-xs font-bold text-[#181614] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#D94E28]" /> Simulador WhatsApp IA (escribe como un cliente real)
-              </div>
-              <div className="flex flex-col md:flex-row gap-2">
-                <select
-                  value={simClientId}
-                  onChange={(e) => setSimClientId(e.target.value)}
-                  className="md:w-52 rounded-xl bg-white border border-[#E5E0D8] px-3 py-2 text-xs font-bold"
-                >
-                  {selectableClients.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={simText}
-                  onChange={(e) => setSimText(e.target.value)}
-                  className="flex-1 rounded-xl bg-white border border-[#E5E0D8] px-3.5 py-2 text-sm"
-                />
-                <button type="submit" className="px-4 py-2 rounded-xl keycap-primary text-xs font-bold cursor-pointer shrink-0">
-                  Interpretar pedido
-                </button>
-              </div>
-            </form>
-
             {/* Filter by Delivery Route */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="font-bold text-[#5C5750]">Filtrar por Ruta:</span>
+              <span className="font-bold text-[#5C5750]">Filtrar Comandas por Ruta:</span>
               <button
                 onClick={() => setRouteFilter('ALL')}
                 className={`px-3 py-1 rounded-lg font-bold cursor-pointer ${routeFilter === 'ALL' ? 'bg-[#181614] text-white' : 'bg-[#EFECE5] text-[#5C5750]'}`}
@@ -354,12 +336,29 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
                         if (!p) return null;
                         const up = it.lockedPrice !== undefined ? it.lockedPrice : getEffectivePrice(p, client);
                         const step = p.unit === 'kg' ? (isRetail ? 0.05 : 0.5) : 1;
+                        const checkKey = `${ord.id}-${idx}`;
+                        const isPicked = !!pickedChecks[checkKey];
                         return (
-                          <div key={idx} className="rounded-xl bg-[#F7F5F0] border border-[#E5E0D8] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div
+                            key={idx}
+                            className={`rounded-xl border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition ${
+                              isPicked ? 'bg-[#E7F3EC] border-[#C4DFCE]' : 'bg-[#F7F5F0] border-[#E5E0D8]'
+                            }`}
+                          >
                             <div className="flex items-center gap-2 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => setPickedChecks((prev) => ({ ...prev, [checkKey]: !prev[checkKey] }))}
+                                aria-label={`Marcar ${p.name} como surtido`}
+                                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 cursor-pointer ${
+                                  isPicked ? 'bg-[#1C5E3A] border-[#1C5E3A] text-white' : 'bg-white border-[#C7C1B6]'
+                                }`}
+                              >
+                                {isPicked && <Check className="w-3.5 h-3.5" />}
+                              </button>
                               <img src={p.image} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-[#E5E0D8]" />
                               <div className="min-w-0">
-                                <div className="font-bold truncate">{p.name}</div>
+                                <div className={`font-bold truncate ${isPicked ? 'line-through text-[#1C5E3A]' : ''}`}>{p.name}</div>
                                 <div className="text-[11px] text-[#5C5750] font-precision">
                                   Pedido {it.estQty}{p.unit} {it.ripeness ? `· ${it.ripeness}` : ''}
                                 </div>
@@ -392,20 +391,29 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
                       <div className="text-[11px] text-[#5C5750] font-precision">Estimado {fmtMoney(estTotal)}</div>
                       <div className="font-display text-xl font-extrabold text-[#1C5E3A] tabular">Real {fmtMoney(actualTotal)}</div>
                     </div>
-                    {ord.status === 'pending' ? (
-                      <div className="flex gap-2">
-                        <button onClick={() => onApproveOrder(ord.id, true)} className="px-3 py-2 rounded-xl keycap text-xs font-bold flex items-center gap-1 cursor-pointer">
-                          <Scale className="w-3.5 h-3.5" /> Pasar a Caja
-                        </button>
-                        <button onClick={() => onApproveOrder(ord.id, false)} className="px-3.5 py-2 rounded-xl keycap-primary text-xs font-bold flex items-center gap-1 cursor-pointer">
-                          Confirmar <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs font-bold text-[#1C5E3A] flex items-center gap-1">
-                        <CheckCircle2 className="w-4 h-4" /> Procesado
-                      </span>
-                    )}
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenComandaTicket(ord)}
+                        className="px-3 py-2 rounded-xl keycap text-xs font-bold flex items-center gap-1 cursor-pointer text-[#181614]"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-[#1C5E3A]" /> Ver Comanda
+                      </button>
+                      {ord.status === 'pending' ? (
+                        <>
+                          <button onClick={() => onApproveOrder(ord.id, true)} className="px-3 py-2 rounded-xl keycap text-xs font-bold flex items-center gap-1 cursor-pointer">
+                            <Scale className="w-3.5 h-3.5" /> Al Diablito
+                          </button>
+                          <button onClick={() => onApproveOrder(ord.id, false)} className="px-3.5 py-2 rounded-xl keycap-primary text-xs font-bold flex items-center gap-1 cursor-pointer">
+                            Confirmar <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs font-bold text-[#1C5E3A] flex items-center gap-1 px-2">
+                          <CheckCircle2 className="w-4 h-4" /> Procesado
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
