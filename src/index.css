@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-stone-soft: #EFECE5;
+  --color-stone-border: #E5E0D8;
+  --color-ink: #181614;
+  --color-ink-muted: #5C5750;
+  --color-market: #1C5E3A;
+  --color-market-dark: #14462B;
+  --color-market-soft: #E7F3EC;
+  --color-vermilion: #D94E28;
+  --color-vermilion-dark: #B03A1A;
+  --color-vermilion-soft: #FDEEE9;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.font-precision {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Neo-Tactile 2026 Market Surfaces */
+.card-elevated {
+  background: #FFFFFF;
+  border: 1px solid #E5E0D8;
+  box-shadow: 0 1px 2px rgba(24, 22, 20, 0.04), 0 8px 24px -14px rgba(24, 22, 20, 0.08);
+}
+
+.card-interactive {
+  background: #FFFFFF;
+  border: 1px solid #E5E0D8;
+  box-shadow: 0 2px 0 #E5E0D8;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #1C5E3A;
+  box-shadow: 0 5px 0 #1C5E3A, 0 14px 28px -16px rgba(28, 94, 58, 0.22);
+}
+
+.card-interactive:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #1C5E3A;
+}
+
+/* Mechanical Keycap Button (replaces flat inputs & spinners) */
+.keycap {
+  background: #FFFFFF;
+  border: 1px solid #D8D2C8;
+  box-shadow: 0 2px 0 #D8D2C8;
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
+}
+
+.keycap:hover:not(:disabled) {
+  background: #FAF8F4;
+  border-color: #181614;
+}
+
+.keycap:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #D8D2C8;
+}
+
+.keycap-primary {
+  background: #1C5E3A;
+  color: #FFFFFF;
+  border: 1px solid #14462B;
+  box-shadow: 0 3px 0 #103822;
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
+}
+
+.keycap-primary:hover:not(:disabled) {
+  background: #175031;
+}
+
+.keycap-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #103822;
+}
+
+/* Gravity-drop crate stacking physics for Diablito */
+@keyframes crateDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.crate-drop {
+  animation: crateDrop 320ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+@keyframes diablitoRollOut {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(120px); opacity: 0; }
+}
+
+.diablito-dispatching {
+  animation: diablitoRollOut 420ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D5CFC4; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #B5AEA1; }
