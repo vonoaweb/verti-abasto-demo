@@ -103,27 +103,27 @@ export const VernierScale: React.FC<VernierScaleProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 items-end">
-          <div>
-            <div className="text-[11px] text-[#9E978D] uppercase tracking-wider">Bruto</div>
-            <div className="font-precision text-lg font-semibold text-[#E5E0D8]">
-              {grossWeight.toFixed(dec)} <span className="text-xs text-[#9E978D]">kg</span>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 items-end">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] text-[#9E978D] uppercase tracking-wider">Bruto</div>
+            <div className="font-precision text-base sm:text-lg font-semibold text-[#E5E0D8] whitespace-nowrap">
+              {grossWeight.toFixed(dec)} <span className="text-[11px] text-[#9E978D]">kg</span>
             </div>
           </div>
-          <div>
-            <div className="text-[11px] text-[#9E978D] uppercase tracking-wider">Tara</div>
-            <div className="font-precision text-lg font-semibold text-[#FBBF24]">
-              -{taraWeight.toFixed(dec)} <span className="text-xs text-[#9E978D]">kg</span>
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11px] text-[#9E978D] uppercase tracking-wider">Tara</div>
+            <div className="font-precision text-base sm:text-lg font-semibold text-[#FBBF24] whitespace-nowrap">
+              -{taraWeight.toFixed(dec)} <span className="text-[11px] text-[#9E978D]">kg</span>
             </div>
-            <div className="text-[11px] text-[#9E978D] truncate">{taraLabel}</div>
+            <div className="text-[10px] sm:text-[11px] text-[#9E978D] truncate">{taraLabel}</div>
           </div>
-          <div className="text-right">
-            <div className={`text-[11px] font-semibold uppercase tracking-wider ${rawNet <= 0 ? 'text-[#FCA5A5]' : 'text-[#6EE7B7]'}`}>
-              {rawNet <= 0 ? 'Peso insuficiente' : 'Neto a cobrar'}
+          <div className="text-right min-w-0">
+            <div className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${rawNet <= 0 ? 'text-[#FCA5A5]' : 'text-[#6EE7B7]'}`}>
+              {rawNet <= 0 ? 'Insuficiente' : 'Neto a cobrar'}
             </div>
-            <div className={`font-precision text-3xl sm:text-4xl font-bold leading-none mt-1 ${rawNet <= 0 ? 'text-[#FCA5A5]' : 'text-white'}`}>
+            <div className={`font-precision text-xl sm:text-4xl font-bold leading-none mt-1 whitespace-nowrap ${rawNet <= 0 ? 'text-[#FCA5A5]' : 'text-white'}`}>
               {net.toFixed(dec)}
-              <span className="text-sm font-medium text-[#9E978D] ml-1">kg</span>
+              <span className="text-xs sm:text-sm font-medium text-[#9E978D] ml-0.5 sm:ml-1">kg</span>
             </div>
           </div>
         </div>

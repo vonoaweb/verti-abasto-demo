@@ -1196,17 +1196,17 @@ export function App() {
       {/* MAIN COLUMN: GLOBAL TOP COMMAND BAR + ACTIVE WORKSPACE                */}
       {/* ===================================================================== */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* PERSISTENT GLOBAL TOP COMMAND BAR (Crisp single-row quick actions!) */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E0D8] px-4 sm:px-6 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {/* Compact Context Title */}
-            <div className="min-w-0 flex items-center gap-2.5">
-              <div className="lg:hidden w-8 h-8 rounded-lg bg-[#1C5E3A] text-white flex items-center justify-center shrink-0">
-                <Leaf className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="font-display text-base sm:text-lg font-extrabold text-[#181614] leading-tight truncate">
+        {/* PERSISTENT GLOBAL TOP COMMAND BAR (Compact 1-row swipe strip on mobile, single row on desktop!) */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E0D8] px-3 sm:px-6 py-2.5 space-y-2 lg:space-y-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+            {/* Compact Context Title + Mobile Mode Pill */}
+            <div className="min-w-0 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-2">
+                <div className="lg:hidden w-7 h-7 rounded-lg bg-[#1C5E3A] text-white flex items-center justify-center shrink-0">
+                  <Leaf className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex items-center gap-2">
+                  <h1 className="font-display text-sm sm:text-lg font-extrabold text-[#181614] leading-tight truncate">
                     {sectionMeta[section].title}
                   </h1>
                   <span className="hidden 2xl:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EFECE5] text-[#5C5750] text-[11px] font-semibold whitespace-nowrap">
@@ -1214,10 +1214,17 @@ export function App() {
                   </span>
                 </div>
               </div>
+
+              <button
+                onClick={() => setMode((m) => (m === 'bodega' ? 'verduleria' : 'bodega'))}
+                className="lg:hidden px-2.5 py-1 rounded-lg bg-[#181614] text-white text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+              >
+                {mode === 'bodega' ? 'Modo Verdulería' : 'Modo Bodega'}
+              </button>
             </div>
 
-            {/* 1-CLICK QUICK ACTION COMMAND PILLS */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* 1-CLICK QUICK ACTION COMMAND PILLS (Horizontal swipe on mobile so sticky header stays slim!) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 lg:overflow-visible lg:flex-wrap">
               <button
                 onClick={() => setComandaDrawerOpen(true)}
                 className="px-2.5 py-1.5 rounded-xl keycap-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
@@ -1307,27 +1314,19 @@ export function App() {
             </div>
           </div>
 
-          {/* Mobile Mode Switcher + Section Strip (< lg) */}
-          <div className="lg:hidden mt-3 pt-2.5 border-t border-[#EFECE5] flex items-center justify-between gap-2 overflow-x-auto">
-            <div className="flex gap-1">
-              {navItems.map((it) => (
-                <button
-                  key={it.id}
-                  onClick={() => setSection(it.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer ${
-                    section === it.id ? 'bg-[#1C5E3A] text-white' : 'bg-[#EFECE5] text-[#5C5750]'
-                  }`}
-                >
-                  {it.label}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={() => setMode((m) => (m === 'bodega' ? 'verduleria' : 'bodega'))}
-              className="px-2.5 py-1.5 rounded-lg bg-[#181614] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
-            >
-              {mode === 'bodega' ? 'Ir a Verdulería' : 'Ir a Bodega'}
-            </button>
+          {/* Mobile Section Strip (< lg) */}
+          <div className="lg:hidden pt-1.5 border-t border-[#EFECE5] flex items-center gap-1 overflow-x-auto">
+            {navItems.map((it) => (
+              <button
+                key={it.id}
+                onClick={() => setSection(it.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 ${
+                  section === it.id ? 'bg-[#1C5E3A] text-white' : 'bg-[#EFECE5] text-[#5C5750]'
+                }`}
+              >
+                {it.label}
+              </button>
+            ))}
           </div>
         </header>
 

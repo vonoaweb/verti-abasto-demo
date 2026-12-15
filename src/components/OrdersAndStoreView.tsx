@@ -341,45 +341,49 @@ export const OrdersAndStoreView: React.FC<OrdersAndStoreViewProps> = ({
                         return (
                           <div
                             key={idx}
-                            className={`rounded-xl border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition ${
+                            className={`rounded-xl border p-2.5 space-y-2 text-xs transition ${
                               isPicked ? 'bg-[#E7F3EC] border-[#C4DFCE]' : 'bg-[#F7F5F0] border-[#E5E0D8]'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => setPickedChecks((prev) => ({ ...prev, [checkKey]: !prev[checkKey] }))}
-                                aria-label={`Marcar ${p.name} como surtido`}
-                                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 cursor-pointer ${
-                                  isPicked ? 'bg-[#1C5E3A] border-[#1C5E3A] text-white' : 'bg-white border-[#C7C1B6]'
-                                }`}
-                              >
-                                {isPicked && <Check className="w-3.5 h-3.5" />}
-                              </button>
-                              <img src={p.image} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-[#E5E0D8]" />
-                              <div className="min-w-0">
-                                <div className={`font-bold truncate ${isPicked ? 'line-through text-[#1C5E3A]' : ''}`}>{p.name}</div>
-                                <div className="text-[11px] text-[#5C5750] font-precision">
-                                  Pedido {it.estQty}{p.unit} {it.ripeness ? `· ${it.ripeness}` : ''}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setPickedChecks((prev) => ({ ...prev, [checkKey]: !prev[checkKey] }))}
+                                  aria-label={`Marcar ${p.name} como surtido`}
+                                  className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 cursor-pointer ${
+                                    isPicked ? 'bg-[#1C5E3A] border-[#1C5E3A] text-white' : 'bg-white border-[#C7C1B6]'
+                                  }`}
+                                >
+                                  {isPicked && <Check className="w-3.5 h-3.5" />}
+                                </button>
+                                <img src={p.image} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-[#E5E0D8] shrink-0" />
+                                <div className="min-w-0">
+                                  <div className={`font-bold truncate ${isPicked ? 'line-through text-[#1C5E3A]' : ''}`}>{p.name}</div>
+                                  <div className="text-[11px] text-[#5C5750] font-precision truncate">
+                                    Pedido {it.estQty}{p.unit} {it.ripeness ? `· ${it.ripeness}` : ''}
+                                  </div>
                                 </div>
                               </div>
+                              <span className="font-precision font-bold text-right shrink-0 whitespace-nowrap">
+                                {fmtMoney(it.actualQty * up * (1 + p.iva))}
+                              </span>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              {ord.status === 'pending' ? (
-                                <div className="inline-flex items-center gap-1 bg-white border border-[#E5E0D8] rounded-lg p-0.5">
+
+                            {ord.status === 'pending' && (
+                              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E5E0D8]/70">
+                                <span className="text-[11px] text-[#5C5750]">Peso real báscula:</span>
+                                <div className="inline-flex items-center gap-1 bg-white border border-[#E5E0D8] rounded-lg p-0.5 shrink-0">
                                   <button onClick={() => onNudgeActualWeight(ord.id, idx, -step)} className="w-7 h-7 rounded hover:bg-[#EFECE5] flex items-center justify-center cursor-pointer">
                                     <Minus className="w-3.5 h-3.5" />
                                   </button>
-                                  <span className="font-precision font-bold w-14 text-center text-[#1C5E3A]">{it.actualQty}{p.unit}</span>
+                                  <span className="font-precision font-bold min-w-[58px] text-center text-[#1C5E3A] whitespace-nowrap">{it.actualQty}{p.unit}</span>
                                   <button onClick={() => onNudgeActualWeight(ord.id, idx, step)} className="w-7 h-7 rounded hover:bg-[#EFECE5] flex items-center justify-center cursor-pointer">
                                     <Plus className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                              ) : (
-                                <span className="font-precision font-bold">{it.actualQty}{p.unit}</span>
-                              )}
-                              <span className="font-precision font-bold w-18 text-right">{fmtMoney(it.actualQty * up * (1 + p.iva))}</span>
-                            </div>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
